@@ -20,7 +20,9 @@ retail_lakehouse
     └── dq_summary
 ```
 
-## Verified workspace observations
+## Workspace observations
+
+These were recorded by the original author in his own workspace, before the corrections in this version.
 
 - Catalog `retail_lakehouse` was visible in Catalog Explorer.
 - Schema `customer_orders` was visible.
@@ -83,8 +85,6 @@ The verified lineage view for `gold_customer_sales` showed:
 - Upstream table: `silver_customers`
 - Related notebook: `07_Gold Aggregations`
 - Related job and downstream quality notebook assets in the lineage listing
-
-The graph screenshot should be stored in the repository as `evidence/unity_catalog_lineage.png`.
 
 The observed graph proves the Silver-to-Gold relationship for this Gold table. It does not, by itself, prove every Bronze-to-Silver dependency. Inspect the Silver table lineage separately if complete lineage evidence is required.
 

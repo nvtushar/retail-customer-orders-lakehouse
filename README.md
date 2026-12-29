@@ -4,6 +4,8 @@ End-to-end data engineering project using **Databricks Free Edition, Apache Spar
 
 > **Portfolio / learning implementation:** This repository demonstrates an enterprise-style lakehouse design in Databricks Free Edition. It is not a claim of a production deployment or that enterprise-grade security controls are enabled.
 
+> **Corrected version** of [balajil1982/retail-customer-orders-lakehouse](https://github.com/balajil1982/retail-customer-orders-lakehouse) by Balaji Lakshminarayanan. See [section 16](#16-corrections-in-this-version) for what changed.
+
 ## 1. Project overview
 
 This project implements a retail customer and orders data platform using the **Medallion Architecture**. Sample customer and order CSV files are generated and stored in a Unity Catalog Volume. Data is processed through Bronze, Silver, and Gold layers and evaluated using a reusable data-quality framework.
@@ -100,6 +102,7 @@ The project verification captured 12 permanent tables in `retail_lakehouse.custo
 | `07_Gold_Aggregations` | Customer, state, and overall order KPIs |
 | `08_Python_Engineering_Utilities` | Logging, decorators, retry, schema, and quality utilities |
 | `09_Data_Quality_Framework` | Rule evaluation, reconciliation, rejected records, and summary |
+| `10_Run_Unit_Tests` | Runs the `tests/` suite on Databricks compute |
 
 ## 7. Sample data and expected validation outcomes
 
@@ -154,7 +157,13 @@ These are expected results derived from the sample records. Use current executio
 
 ## 8. Data quality framework
 
-The framework evaluates customer completeness, uniqueness, email validity, state completeness, order completeness, positive order amount, customer referential integrity, Bronze-to-Silver reconciliation, and Gold KPI consistency.
+The framework runs 24 rules:
+
+- 10 Bronze rules (`BC001`-`BC005`, `BO001`-`BO005`, MEDIUM severity) measure the incoming data. They are expected to fail when the source has bad records.
+- 10 Silver rules (`C001`-`C005`, `O001`-`O005`, HIGH severity) confirm the cleansing worked.
+- 2 Bronze-to-Silver reconciliation rules and 2 Gold consistency rules, also HIGH severity.
+
+With the sample data, 18 rules should pass and 6 Bronze rules should fail (`BC003`, `BC004`, `BC005`, `BO002`, `BO004`, `BO005`), giving a score of 75%.
 
 Implemented quality output tables:
 
@@ -162,7 +171,7 @@ Implemented quality output tables:
 - `dq_rejected_records`
 - `dq_summary`
 
-A failed quality rule is a reported data-quality outcome; it is not automatically a notebook execution failure. Reconciliation and output persistence are validated separately.
+Each run appends to these tables with its own `run_id`, so quality can be tracked over time. A failed Bronze rule is only reported. A failed HIGH severity rule stops notebook 09 after the results are saved.
 
 ## 9. Lakeflow Jobs orchestration
 
@@ -192,13 +201,13 @@ flowchart TD
     F --> H
 ```
 
-The project owner observed a successful run in Databricks Jobs & Pipelines after correcting the missing PySpark functions import in the source-generation notebook.
+The job is defined in `jobs/retail_job.yml` and included by `databricks.yml`, so it can be deployed with `databricks bundle deploy`. Run notebook 01 once before the first job run.
 
 Notebook 08 is a utility demonstration notebook and is not a required task in the main pipeline.
 
 ## 10. Unity Catalog governance
 
-Verified in the workspace:
+Recorded by the original author in his workspace:
 
 - Catalog `retail_lakehouse` and schema `customer_orders` exist.
 - The project schema contains 12 permanent tables.
@@ -218,46 +227,25 @@ See [`architecture/governance.md`](architecture/governance.md).
 ```text
 retail-customer-orders-lakehouse/
 ├── README.md
-├── .gitignore
+├── databricks.yml
+├── requirements-dev.txt
 ├── architecture/
-│   ├── solution_architecture.md
-│   ├── medallion_architecture.md
-│   ├── data_flow.md
-│   └── governance.md
 ├── evidence/
-│   ├── README.md
-│   ├── catalog_table_inventory_tables.png
-│   ├── customer_bronze.png
-│   ├── customer_source_data.png
-│   ├── gold_customer_sales_schema.png
-│   ├── lakeflow_job_run_history.png
-│   └── unity_catalog_gold_customer_sales_lineage.png
 ├── jobs/
 │   └── retail_job.yml
 ├── notebooks/
-│   ├── 01_Project_Setup
-│   ├── 02_Source_Data_Generation
-│   ├── 03_Customers_Bronze_Layer
-│   ├── 04_Customers_Silver_Layer
-│   ├── 05_Orders_Bronze_Layer
-│   ├── 06_Orders_Silver_Layer
-│   ├── 07_Gold_Aggregations
-│   ├── 08_Python_Engineering_Utilities
-│   └── 09_Data_Quality_Framework
+│   ├── 01_Project_Setup.ipynb
+│   ├── ...
+│   └── 10_Run_Unit_Tests.ipynb
 ├── sql/
 ├── src/
-│   ├── __init__.py
 │   ├── data_quality.py
 │   ├── transformations.py
 │   └── utilities.py
 └── tests/
-    ├── __init__.py
-    ├── conftest.py
-    ├── test_data_quality.py
-    └── test_transformations.py
 ```
 
-The tree lists the files previously identified in the repository. Confirm the current GitHub contents before adding or renaming any paths.
+Notebooks 04, 06, 07, 08 and 09 import from `src/`, so the repository must be opened as a Databricks Git folder with its folder structure intact.
 
 ## 12. How to reproduce
 
@@ -279,8 +267,7 @@ This is an enterprise-style learning and portfolio implementation on Databricks 
 
 Potential next enhancements:
 
-- Extract notebook functions into versioned Python modules under `src/`.
-- Add automated unit tests and a test execution workflow.
+- Run the unit tests automatically in CI.
 - Parameterize notebooks and jobs for environments.
 - Add incremental ingestion and late-arriving data handling.
 - Add schema evolution and data-contract enforcement.
@@ -290,26 +277,29 @@ Potential next enhancements:
 
 ## 14. Implementation evidence
 
-The `evidence/` folder contains screenshots captured from the Databricks workspace. The current evidence files document selected implementation views:
-
-| Evidence file | What it demonstrates |
-|---|---|
-| `customer_source_data.png` | Generated customer source data |
-| `customer_bronze.png` | Customer Bronze notebook / ingestion view |
-| `catalog_table_inventory_tables.png` | Unity Catalog table inventory |
-| `gold_customer_sales_schema.png` | Gold customer sales table schema / metadata |
-| `lakeflow_job_run_history.png` | Lakeflow Job run history, including the successful run |
-| `unity_catalog_gold_customer_sales_lineage.png` | Unity Catalog lineage for Gold customer sales |
-
-Add additional genuine screenshots as they become available, especially Silver validation outputs, Gold KPI results, and data-quality rule results. Do not describe an output as evidenced unless the corresponding screenshot or other verification is committed.
+See [`evidence/README.md`](evidence/README.md) for the screenshots to capture after a run.
 
 Do not commit access tokens, credentials, secrets, or confidential customer data.
 
 ## 15. Author and project status
 
-**Author:** Balaji Lakshminarayanan
+**Original author:** Balaji Lakshminarayanan
 
 - [LinkedIn](https://linkedin.com/in/balaji-l-14526b1b/)
 - [GitHub profile](https://github.com/balajil1982)
 
 This repository is a technical portfolio demonstration of Databricks lakehouse engineering, orchestration, data quality, and governance concepts. The core notebook workflow and workspace artifacts have been developed; continue to update this README and the evidence folder as further validation, tests, and enhancements are completed.
+
+## 16. Corrections in this version
+
+- Renamed the notebooks so they match the job definition, and added `databricks.yml`.
+- Replaced hardcoded sample counts with checks against the source or Silver data.
+- Rejected duplicate customers instead of dropping them, which broke reconciliation.
+- Standardized customer IDs so they match the IDs on orders.
+- Turned unparseable dates and amounts into rejected records. Under ANSI mode, the default on serverless, they would have raised an error.
+- Used one ranking to choose the kept order and the rejected duplicates.
+- Kept the real source file path in `bronze_orders`.
+- Added Bronze quality rules and run history to the data-quality tables.
+- Made the notebooks use `src/`, so the unit tests cover the code that runs.
+
+Still a full reload: each run overwrites the Bronze, Silver and Gold tables. Incremental loading is listed under future enhancements.

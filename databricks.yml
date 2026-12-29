@@ -1,0 +1,10 @@
+bundle:
+  name: retail_customer_orders_lakehouse
+
+include:
+  - jobs/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true

@@ -21,7 +21,8 @@ Typical metadata includes ingestion timestamp and source-file information, where
 
 ### Customer processing
 
-- Trim and normalize customer fields.
+- Trim and normalize customer fields, including the customer ID.
+- Reject duplicate customer IDs.
 - Normalize email casing.
 - Validate required customer attributes.
 - Validate email format.
@@ -34,7 +35,7 @@ Typical metadata includes ingestion timestamp and source-file information, where
 - Convert order date and amount to appropriate data types.
 - Reject missing or invalid dates and amounts.
 - Reject zero or negative amounts.
-- Deduplicate order IDs.
+- Keep one record per order ID and reject the other copies.
 - Validate customer references against approved Silver customers.
 - Persist approved records in `silver_orders` and rejected records in `rejected_orders`.
 

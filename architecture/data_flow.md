@@ -23,6 +23,7 @@ flowchart TD
     A --> C["05 Orders Bronze"]
     B --> D["04 Customers Silver"]
     C --> E["06 Orders Silver"]
+    D --> E
     D --> F["07 Gold Aggregations"]
     E --> F
     F --> G["09 Data Quality Framework"]
@@ -31,8 +32,6 @@ flowchart TD
 Notebook 08 demonstrates reusable Python engineering utilities and is not a mandatory task in the main data-processing workflow.
 
 ## Execution validation
-
-The project owner observed a successful Lakeflow Job run after correcting a missing `pyspark.sql.functions` import in the source-generation notebook.
 
 For a repeatable run, verify:
 
